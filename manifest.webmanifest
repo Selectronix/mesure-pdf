@@ -1,0 +1,16 @@
+{
+  "name": "Mesure PDF Sélectronix",
+  "short_name": "Mesure PDF",
+  "description": "Mesurer longueurs, parcours, surfaces et comptes sur des plans PDF.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d7262e",
+  "lang": "fr-CA",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ],
+  "file_handlers": [{"action": "./", "accept": {"application/pdf": [".pdf"]}}]
+}
