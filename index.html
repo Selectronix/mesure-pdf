@@ -103,6 +103,7 @@ button{cursor:pointer}
 .card .btn{height:52px;padding:0 24px;font-size:17px}
 .hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(20,22,26,.88);color:#fff;padding:9px 16px;border-radius:22px;font-size:14px;font-weight:500;white-space:nowrap;pointer-events:none;display:none}
 .hint.on{display:block}
+.selbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--bg);padding:6px 6px 6px 14px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.25);max-width:calc(100% - 24px);z-index:3}.selbar b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}.selbar #seldel{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
 .busy{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:var(--bg);padding:6px 14px;border-radius:16px;font-size:13px;display:none;box-shadow:0 2px 10px rgba(0,0,0,.2)}
 .busy.on{display:block}
 .drop{outline:4px dashed var(--red);outline-offset:-12px}
@@ -117,6 +118,7 @@ button{cursor:pointer}
     <ol><li>Choisissez l'échelle en haut (ou <b>Calibrer</b> sur une cote connue).</li><li>Prenez un outil, puis touchez les points avec le stylet ou le doigt.</li><li>Glisser = déplacer, pincer = zoom. Toucher deux fois le dernier point = terminer.</li></ol>
   </div></div>
   <div class="hint" id="hint"></div>
+  <div class="selbar" id="selbar" hidden><b id="selname"></b><button type="button" class="btn" id="seldel">Supprimer</button><button type="button" class="btn" id="selno" aria-label="Désélectionner">✕</button></div>
   <div class="busy" id="busy">Rendu…</div>
 </main>
 
@@ -238,7 +240,7 @@ const PRE=[['Échelle non définie',0],
 const COL={len:'#d7262e',poly:'#1f6feb',area:'#0a8f5b',count:'#c26a00',cal:'#7a3cff',pen:'#e0287d',arrow:'#e0287d',note:'#e0287d'};
 const ANNOT={pen:1,arrow:1,note:1};
 const TNAME={len:'Longueur',poly:'Parcours',area:'Surface',count:'Compte',pen:'Crayon',arrow:'Flèche',note:'Note'};
-const HINT={pan:'',len:'Touchez le point de départ, puis le point d\'arrivée',poly:'Touchez chaque coin — touchez deux fois le dernier point ou ✓ pour terminer',area:'Touchez les coins de la surface — ✓ pour fermer',count:'Touchez chaque élément à compter — ✓ pour terminer',cal:'CALIBRATION : tracez une ligne sur une cote dont vous connaissez la longueur',pen:'Dessinez avec le doigt ou le stylet — deux doigts pour déplacer le plan',arrow:'Touchez le départ, puis la pointe de la flèche',note:'Touchez l\'endroit où placer la note',ptr:'Glissez sur le plan pour montrer un endroit aux autres'};
+const HINT={pan:'Touchez une mesure ou une note pour la sélectionner',len:'Touchez le point de départ, puis le point d\'arrivée',poly:'Touchez chaque coin — touchez deux fois le dernier point ou ✓ pour terminer',area:'Touchez les coins de la surface — ✓ pour fermer',count:'Touchez chaque élément à compter — ✓ pour terminer',cal:'CALIBRATION : tracez une ligne sur une cote dont vous connaissez la longueur',pen:'Dessinez avec le doigt ou le stylet — deux doigts pour déplacer le plan',arrow:'Touchez le départ, puis la pointe de la flèche',note:'Touchez l\'endroit où placer la note',ptr:'Glissez sur le plan pour montrer un endroit aux autres'};
 
 const S={pdf:null,key:null,page:1,n:0,pg:null,w:0,h:0,q:1,z:1,tx:0,ty:0,tool:'pan',unit:'imp',ang:0,scales:{},def:null,ms:[],cur:null,sel:null,hover:null,sur:0,seq:1,tok:0,share:null,bytes:null,fname:''};
 const H={}; // branchements du mode partagé
@@ -385,7 +387,8 @@ function updUI(){
   $('ortho').textContent='Angles : '+(S.ang?'aux '+S.ang+'°':'libres');$('ortho').classList.toggle('pri',!!S.ang);
   for(const b of document.querySelectorAll('.tool[data-t]'))b.classList.toggle('on',b.dataset.t===S.tool);
   stage.classList.toggle('measure',S.tool!=='pan');
-  const h=$('hint');h.textContent=HINT[S.tool];h.classList.toggle('on',!!S.pdf&&!!HINT[S.tool]);
+  const h=$('hint');h.textContent=S.tool==='pan'&&S.sel?'Glissez un point pour le déplacer, ou la mesure au complet':HINT[S.tool];h.classList.toggle('on',!!S.pdf&&!!HINT[S.tool]);
+  majSel();
 }
 function setScale(sc,all){
   if(H.scale)return H.scale(sc,all);
@@ -415,7 +418,7 @@ function shape(m,pts,live){
   }
   if(m.type==='area'){h+=`<polygon points="${d}" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-width="${sw}"${dash}/>`}
   else h+=`<polyline points="${d}" fill="none" stroke="#fff" stroke-width="${sw+3}" stroke-linejoin="round" opacity=".8"/><polyline points="${d}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"${dash}/>`;
-  for(const p of P)h+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#fff" stroke="${c}" stroke-width="2.2"/>`;
+  for(const p of P)h+=on?`<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="${c}" stroke="#fff" stroke-width="3"/>`:`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#fff" stroke="${c}" stroke-width="2.2"/>`;
   if(pts.length<2)return h;
   let lx,ly;
   if(m.type==='area'){lx=P.reduce((a,p)=>a+p[0],0)/P.length;ly=P.reduce((a,p)=>a+p[1],0)/P.length}
@@ -428,6 +431,7 @@ function annot(m,pts,live){
   const c=m.coul||COL[m.type],on=m.id===S.sel,P=pts.map(sc);
   if(m.type==='pen'){const d=P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
     return `<polyline points="${d}" fill="none" stroke="#fff" stroke-width="${on?9:7}" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><polyline points="${d}" fill="none" stroke="${c}" stroke-width="${on?5:3.5}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  if(m.type==='arrow'&&on&&P.length>1){const k=P.length-1;return annot(Object.assign({},m,{id:''}),pts,live)+`<circle cx="${P[0][0]}" cy="${P[0][1]}" r="9" fill="${c}" stroke="#fff" stroke-width="3"/><circle cx="${P[k][0]}" cy="${P[k][1]}" r="9" fill="${c}" stroke="#fff" stroke-width="3"/>`}
   if(m.type==='arrow'){const [a,b]=[P[0],P[P.length-1]];if(P.length<2)return `<circle cx="${a[0]}" cy="${a[1]}" r="5" fill="${c}"/>`;
     const an=Math.atan2(b[1]-a[1],b[0]-a[0]),L=18,w=.45,h1=[b[0]-L*Math.cos(an-w),b[1]-L*Math.sin(an-w)],h2=[b[0]-L*Math.cos(an+w),b[1]-L*Math.sin(an+w)];
     return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".7"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${on?5:3.5}" stroke-linecap="round"/><polygon points="${b.join(',')} ${h1.join(',')} ${h2.join(',')}" fill="${c}" stroke="#fff" stroke-width="1.5"/>`}
@@ -452,6 +456,22 @@ function snap(p){
 /* ---------- saisie des points ---------- */
 const local=e=>{const r=stage.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
 const toPage=l=>({x:(l.x-S.tx)/S.z,y:(l.y-S.ty)/S.z});
+/* ---------- sélection et déplacement ---------- */
+function dseg(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p.x-a[0])*dx+(p.y-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-a[0]-t*dx,p.y-a[1]-t*dy)}
+function hitTest(l,touch){
+  const R=touch?24:16;
+  for(let i=S.ms.length-1;i>=0;i--){const m=S.ms[i];if(m.page!==S.page||!m.pts||!m.pts.length)continue;const P=m.pts.map(sc);
+    if(m.type==='note'){const t=String(m.name||'').slice(0,61),w=t.length*7.4+30;if(l.x>P[0][0]-w/2&&l.x<P[0][0]+w/2&&l.y>P[0][1]-52&&l.y<P[0][1]+6)return {m,idx:-1};continue}
+    if(m.type!=='pen')for(let k=0;k<P.length;k++)if(Math.hypot(l.x-P[k][0],l.y-P[k][1])<R)return {m,idx:k};
+    const ring=m.type==='area'?P.concat([P[0]]):P;
+    for(let k=1;k<ring.length;k++)if(dseg(l,ring[k-1],ring[k])<R*.7)return {m,idx:-1};
+    if(m.type==='area'&&P.length>2){let ins=false;for(let a=0,b=P.length-1;a<P.length;b=a++){if((P[a][1]>l.y)!==(P[b][1]>l.y)&&l.x<(P[b][0]-P[a][0])*(l.y-P[a][1])/(P[b][1]-P[a][1])+P[a][0])ins=!ins}if(ins)return {m,idx:-1}}
+  }
+  return null;
+}
+function selectM(id){S.sel=id;for(const n of document.querySelectorAll('.it'))n.classList.toggle('on',n.dataset.id===id);updUI();draw()}
+function majSel(){const m=S.sel&&S.ms.find(x=>x.id===S.sel);const b=$('selbar');b.hidden=!m;if(m)$('selname').textContent=(m.name||TNAME[m.type])+(ANNOT[m.type]?'':' · '+fmt(m))}
+function delSel(){if(!S.sel)return;const id=S.sel;S.sel=null;delM(id);updUI()}
 function tap(l){
   const t=S.tool,now=Date.now();
   let p=toPage(l);
@@ -482,9 +502,11 @@ function undo(){
 
 const P=new Map();let pinch=null;
 stage.addEventListener('pointerdown',e=>{
-  if(!S.pdf)return;
+  if(!S.pdf||(e.target.closest&&e.target.closest('.selbar')))return;
   try{stage.setPointerCapture(e.pointerId)}catch(_){}
   const l=local(e);P.set(e.pointerId,{...l,x0:l.x,y0:l.y,t:Date.now(),btn:e.button,moved:false});
+  if(P.size===1&&e.button===0&&S.tool==='pan'&&S.sel){const h=hitTest(l,e.pointerType==='touch');if(h&&h.m.id===S.sel){const q=P.get(e.pointerId);q.edit={m:h.m,idx:(h.m.type==='pen'||h.m.type==='note')?-1:h.idx,from:toPage(l),orig:h.m.pts.map(o=>({x:o.x,y:o.y}))}}}
+  if(P.size===2){for(const q of P.values())if(q.edit){q.edit.m.pts=q.edit.orig;q.edit=null;draw()}}
   if(P.size===1&&e.button===0&&S.tool==='pen'){S.cur={id:'m'+Date.now().toString(36),type:'pen',page:S.page,pts:[toPage(l)],name:''};P.get(e.pointerId).draw=true}
   if(P.size===1&&e.button===0&&S.tool==='ptr'){P.get(e.pointerId).ptr=true;if(H.ptr)H.ptr(toPage(l))}
   if(P.size===2&&S.cur&&S.cur.type==='pen'){S.cur=null;draw()}
@@ -499,6 +521,8 @@ stage.addEventListener('pointermove',e=>{
   const dx=l.x-p.x,dy=l.y-p.y;p.x=l.x;p.y=l.y;
   if(p.draw&&P.size===1&&S.cur&&S.cur.type==='pen'){const q=toPage(l),z=S.cur.pts[S.cur.pts.length-1];if(Math.hypot((q.x-z.x)*S.z,(q.y-z.y)*S.z)>3){S.cur.pts.push(q);draw()}return}
   if(p.ptr&&P.size===1){draw();return}
+  if(p.edit&&P.size===1){if(Math.hypot(p.x-p.x0,p.y-p.y0)>(e.pointerType==='pen'?4:8))p.moved=true;if(p.moved){const q=toPage(l),dx=q.x-p.edit.from.x,dy=q.y-p.edit.from.y,E=p.edit;
+    E.m.pts=E.orig.map((o,k)=>E.idx<0||k===E.idx?{x:o.x+dx,y:o.y+dy}:{x:o.x,y:o.y});draw();majSel()}return}
   if(Math.hypot(p.x-p.x0,p.y-p.y0)>(e.pointerType==='pen'?6:10))p.moved=true;
   if(P.size>=2&&pinch){
     const [a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
@@ -510,6 +534,8 @@ function up(e,cancel){
   const p=P.get(e.pointerId);if(!p)return;P.delete(e.pointerId);if(P.size<2)pinch=null;
   if(p.draw){if(!cancel&&S.cur&&S.cur.type==='pen')finish();return}
   if(p.ptr)return;
+  if(p.edit){if(p.moved&&!cancel){updM(p.edit.m);renderList()}else if(!p.moved)p.edit=null;if(p.moved)return}
+  if(!cancel&&!p.moved&&P.size===0&&S.tool==='pan'&&p.btn===0&&Date.now()-p.t<700){const h=hitTest(local(e),e.pointerType==='touch');selectM(h?h.m.id:null);return}
   if(!cancel&&!p.moved&&P.size===0&&Date.now()-p.t<700&&S.tool!=='pan'&&p.btn===0)tap(local(e));
 }
 stage.addEventListener('pointerup',e=>up(e));
@@ -521,7 +547,7 @@ new ResizeObserver(()=>{if(S.pdf)apply()}).observe(stage);
 
 /* ---------- liste des résultats ---------- */
 function renderList(){
-  const L=$('list');
+  const L=$('list');if(S.sel&&!S.ms.some(x=>x.id===S.sel))S.sel=null;majSel();
   if(!S.ms.length){L.innerHTML='<div class="nores">Aucune mesure ni note pour l\'instant. Prenez un outil à gauche.</div>'}
   else L.innerHTML=S.ms.map(m=>`<div class="it${m.id===S.sel?' on':''}" data-id="${m.id}"><b style="background:${m.coul||COL[m.type]}"></b><div><input value="${esc(m.name)}" aria-label="Nom" placeholder="${TNAME[m.type]}"><small>${TNAME[m.type]} · page ${m.page}${m.par&&!ANNOT[m.type]?' · '+esc(m.par):''}</small></div><span class="v">${esc(fmt(m))}</span><button class="x" aria-label="Supprimer">×</button></div>`).join('');
   renderTot();
@@ -538,8 +564,7 @@ function renderTot(){
 $('list').addEventListener('click',e=>{
   const it=e.target.closest('.it');if(!it)return;const id=it.dataset.id,m=S.ms.find(x=>x.id===id);
   if(e.target.closest('.x')){delM(id);return}
-  S.sel=id;for(const n of document.querySelectorAll('.it'))n.classList.toggle('on',n.dataset.id===id);
-  if(m.page!==S.page)showPage(m.page);else draw();
+  if(m.page!==S.page)showPage(m.page);selectM(id);
 });
 $('list').addEventListener('input',e=>{const it=e.target.closest('.it');const m=it&&S.ms.find(x=>x.id===it.dataset.id);if(m){m.name=e.target.value;updM(m)}});
 $('tot').addEventListener('input',e=>{if(e.target.id==='sur'){S.sur=e.target.value;const k=1+(+S.sur||0)/100;let L=0;for(const m of S.ms){const v=raw(m);if(v!=null&&(m.type==='len'||m.type==='poly'))L+=v}$('tot').querySelector('.big span:last-child').textContent=fmtLen(L*k)}});
@@ -593,6 +618,7 @@ $('unit').onclick=()=>{S.unit=S.unit==='m'?'imp':'m';try{localStorage.setItem('m
 $('ortho').onclick=()=>{S.ang={0:90,90:45,45:15,15:0}[S.ang];try{localStorage.setItem('mesurepdf:ang',S.ang)}catch(e){}updUI();draw()};
 $('tpanel').onclick=()=>{const a=$('app');if(innerWidth<=900)a.classList.toggle('showp');else a.classList.toggle('nopanel');setTimeout(()=>S.pdf&&apply(),30)};
 for(const b of document.querySelectorAll('.tool[data-t]'))b.onclick=()=>setTool(b.dataset.t);
+$('seldel').onclick=delSel;$('selno').onclick=()=>selectM(null);
 $('undo').onclick=undo;$('done').onclick=finish;$('fit').onclick=()=>S.pdf&&fit();
 $('clr').onclick=e=>{
   const b=e.currentTarget;if(!S.ms.length)return;
@@ -612,7 +638,8 @@ addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'){if(e.key==='Escape'){if($('dlg').classList.contains('on'))closeCal();if($('dlg2').classList.contains('on'))closeCus();$('dlg3').classList.remove('on')}return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
   const k=e.key.toLowerCase();
-  if(e.key==='Escape'){S.cur=null;draw()}
+  if((e.key==='Delete'||e.key==='Backspace')&&S.sel&&!S.cur){e.preventDefault();delSel();return}
+  if(e.key==='Escape'){if(S.cur){S.cur=null;draw()}else selectM(null)}
   else if(e.key==='Enter')finish();
   else if(k==='v')setTool('pan');else if(k==='l')setTool('len');else if(k==='p')setTool('poly');else if(k==='s')setTool('area');else if(k==='c')setTool('count');
   else if(e.key==='PageDown'&&S.page<S.n)showPage(S.page+1);else if(e.key==='PageUp'&&S.page>1)showPage(S.page-1);

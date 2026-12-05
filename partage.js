@@ -146,7 +146,7 @@ async function rejoindre(id, dejaOuvert) {
 
   H.add = x => { x = clean(Object.assign(x, {uid: AUTH, par: m.nom, t: Date.now()}, x.type in {pen: 1, arrow: 1, note: 1} ? {coul: m.coul} : {})); map.set(x.id, x); sync(); db.set(`s/${id}/items/${x.id}`, x); };
   H.del = k => { map.delete(k); sync(); db.remove(`s/${id}/items/${k}`); };
-  H.upd = x => { db.update(`s/${id}/items/${x.id}`, {name: String(x.name || '').slice(0, 200)}); };
+  H.upd = x => { const c = clean(x); map.set(x.id, Object.assign(map.get(x.id) || {}, {name: c.name, pts: c.pts})); db.update(`s/${id}/items/${x.id}`, {name: c.name, pts: c.pts}); };
   H.clr = () => { map.clear(); sync(); db.remove(`s/${id}/items`); };
   H.scale = (sc, all) => {
     if (all) return db.set(`s/${id}/scales`, {def: sc});
