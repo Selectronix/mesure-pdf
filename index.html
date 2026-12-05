@@ -33,6 +33,7 @@ button{cursor:pointer}
 .app{display:grid;grid-template-rows:58px minmax(0,1fr);grid-template-columns:84px minmax(0,1fr) 320px;height:100dvh}
 .app.nopanel{grid-template-columns:84px minmax(0,1fr) 0}
 .top{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--bg);overflow-x:auto}
+.top>*{flex:none}.top>.sp{flex:1 1 0}
 .brand{display:flex;align-items:center;gap:8px;font:800 18px "Red Hat Display",sans-serif;white-space:nowrap;padding-right:6px}
 .brand i{width:30px;height:30px;border-radius:7px;background:var(--red);display:grid;place-items:center;flex:none}
 .btn{height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--chip);display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-weight:500}
@@ -49,15 +50,17 @@ button{cursor:pointer}
 <div class="app" id="app">
 <header class="top">
   <div class="brand"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M3 17 17 3l4 4L7 21z"/><path d="M8 12l2 2M11 9l2 2M14 6l2 2"/></svg></i>Mesure PDF</div>
-  <label class="btn pri" for="file">Ouvrir un PDF</label><input type="file" id="file" accept="application/pdf,.pdf" hidden>
+  <label class="btn pri" for="file">Ouvrir<span class="lg"> un PDF</span></label><input type="file" id="file" accept="application/pdf,.pdf" hidden>
   <div class="pg"><button class="btn" id="prev" aria-label="Page précédente" disabled>‹</button><span id="pgl">—</span><button class="btn" id="next" aria-label="Page suivante" disabled>›</button></div>
   <select class="sel" id="scale" aria-label="Échelle de la page" disabled></select>
-  <button class="btn" id="allpg" disabled title="Utiliser cette échelle sur toutes les pages">Toutes les pages</button>
+  <button class="btn" id="allpg" disabled title="Utiliser cette échelle sur toutes les pages">Toutes pages</button>
   <span class="chipd" id="detect"></span>
   <span class="warn" id="warn">Choisissez l'échelle ↑</span>
   <span class="sp"></span>
   <button class="btn" id="unit">pi-po</button>
   <button class="btn" id="ortho" title="Toucher pour changer : libres, 90°, 45°, 15°">Angles : libres</button>
+  <button class="btn live" id="live" hidden></button>
+  <button class="btn" id="share">Partager</button>
   <button class="btn" id="tpanel">Résultats</button>
 </header>
 
@@ -75,6 +78,11 @@ button{cursor:pointer}
   <button class="tool" data-t="poly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h7V9h6V4h5"/><circle cx="3" cy="19" r="1.6"/><circle cx="21" cy="4" r="1.6"/></svg>Parcours</button>
   <button class="tool" data-t="area"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 6l10-2 6 8-5 8H5z" fill="currentColor" fill-opacity=".15"/></svg>Surface</button>
   <button class="tool" data-t="count"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><path d="M14 17h6M17 14v6" stroke-linecap="round"/></svg>Compte</button>
+  <hr>
+  <button class="tool" data-t="pen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3-1 4-4 7-4s3 3 6 2 4-5 5-8"/><path d="M15 4l5 5"/></svg>Crayon</button>
+  <button class="tool" data-t="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 19 5M10 5h9v9"/></svg>Flèche</button>
+  <button class="tool" data-t="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8M8 12h5" stroke-linecap="round"/></svg>Note</button>
+  <button class="tool shonly" data-t="ptr" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3l14 7-6 2-2 6z" fill="currentColor" fill-opacity=".2"/></svg>Montrer</button>
   <hr>
   <button class="tool" id="undo" title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Annuler</button>
   <button class="tool" id="done" title="Terminer (Entrée)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>Terminer</button>
@@ -115,7 +123,7 @@ button{cursor:pointer}
 <style>
 .panel{border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
 .nopanel .panel{display:none}
-.ph{padding:14px 14px 8px;display:flex;align-items:center;gap:8px}
+.ph{padding:14px 14px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ph .usr{order:3;width:100%}
 .ph h2{font:800 20px "Red Hat Display",sans-serif;margin:0;flex:1}
 .list{flex:1;overflow-y:auto;padding:0 8px;-webkit-user-select:text;user-select:text}
 .it{display:grid;grid-template-columns:12px minmax(0,1fr) auto 40px;align-items:center;gap:8px;padding:6px;border-radius:10px;border:1px solid transparent}
@@ -133,7 +141,10 @@ button{cursor:pointer}
 .sur{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14px}
 .sur input{width:64px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--chip);padding:0 8px;font-size:16px;text-align:right}
 .acts{display:flex;gap:8px;padding:0 14px 14px}.acts .btn{flex:1}
+.live{max-width:280px;overflow:hidden;text-overflow:ellipsis;display:inline-block!important;line-height:44px}.live[hidden]{display:none!important}.live{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}.live::before{content:"";width:9px;height:9px;border-radius:50%;background:#fff;animation:pl 1.6s infinite}@keyframes pl{50%{opacity:.3}}
 @media(max-width:900px){.app{grid-template-columns:72px minmax(0,1fr) 0}.app.showp .panel{display:flex;position:fixed;right:0;top:58px;bottom:0;width:min(340px,92vw);z-index:5;box-shadow:-8px 0 30px rgba(0,0,0,.25)}.tool{height:58px;font-size:11px}.brand{font-size:0}.brand i{font-size:15px}}
+@media(max-width:1500px){.brand{font-size:0;padding-right:0}}
+@media(max-width:600px){.app,.app.nopanel{grid-template-columns:minmax(0,1fr) 0;grid-template-rows:54px minmax(0,1fr) 64px}.stage{grid-row:2;grid-column:1}.rail{grid-row:3;grid-column:1/-1;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid var(--line);padding:4px 6px;gap:4px}.tool{width:62px;height:54px;font-size:11px}.rail hr{display:none}.top{gap:6px;padding:0 6px}#allpg,#unit,.lg{display:none}.brand{display:none}#share,#live,#tpanel{order:-1}.live{max-width:170px}.panel{display:none}.app.showp .panel{display:flex;top:54px;bottom:64px}}
 </style>
 <aside class="panel" id="panel">
   <div class="ph"><h2>Résultats</h2><span class="usr" id="usr"></span><button class="btn" id="clr" title="Effacer toutes les mesures">Tout effacer</button></div>
@@ -173,6 +184,23 @@ button{cursor:pointer}
   <label><input type="checkbox" id="cusall"> Utiliser sur toutes les pages</label>
   <div class="drow"><button type="button" class="btn" id="cusno">Annuler</button><button class="btn pri">Appliquer</button></div>
 </form></div>
+<div class="dlg" id="dlg3"><form class="dbox" id="notef">
+  <h3>Note sur le plan</h3>
+  <input type="text" id="notev" autocomplete="off" maxlength="200" placeholder="Ex. : passer le tuyau ici">
+  <div class="drow"><button type="button" class="btn" id="noteno">Annuler</button><button class="btn pri">Placer</button></div>
+</form></div>
+<style>
+#dlgS .dbox{width:min(520px,100%);max-height:86dvh;overflow:auto;position:relative}
+.dx{position:absolute;right:10px;top:10px;width:44px;height:44px;border:0;background:none;font-size:24px;color:var(--mut);border-radius:10px}
+.sblk{border-top:1px solid var(--line);padding:14px 0}.sblk b{display:block;margin-bottom:4px}.sblk p{margin:0 0 10px}
+.sblk input{width:100%;height:48px;border-radius:10px;border:2px solid var(--line);background:var(--chip);padding:0 12px;font-size:17px;margin-bottom:10px}
+.sblk .btn.pri{width:100%}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.pl small{display:block;color:var(--mut);font-size:13px}.pl b{margin:0;overflow-wrap:anywhere}
+.ppl{display:grid;gap:6px;margin:12px 0}.ppl div{display:flex;align-items:center;gap:8px;font-weight:500}.ppl b{width:14px;height:14px;border-radius:50%}
+.srow{display:flex;flex-wrap:wrap;gap:8px}.srow .btn{flex:1 1 180px}
+</style>
+<div class="dlg" id="dlgS"><div class="dbox"><button type="button" class="dx" id="dlgSx" aria-label="Fermer">×</button><div id="dlgSc"></div></div></div>
 <div class="copied" id="copied">Copié — collez dans Excel</div>
 <textarea id="cpta" style="position:fixed;left:-9999px;top:0" aria-hidden="true"></textarea>
 
@@ -207,11 +235,13 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';
 const PRE=[['Échelle non définie',0],
  ['1/16" = 1\'-0"',192],['3/32" = 1\'-0"',128],['1/8" = 1\'-0"',96],['3/16" = 1\'-0"',64],['1/4" = 1\'-0"',48],['3/8" = 1\'-0"',32],['1/2" = 1\'-0"',24],['3/4" = 1\'-0"',16],['1" = 1\'-0"',12],['1 1/2" = 1\'-0"',8],['3" = 1\'-0"',4],
  ['1:20',20],['1:25',25],['1:50',50],['1:75',75],['1:100',100],['1:125',125],['1:200',200],['1:250',250],['1:500',500]];
-const COL={len:'#d7262e',poly:'#1f6feb',area:'#0a8f5b',count:'#c26a00',cal:'#7a3cff'};
-const TNAME={len:'Longueur',poly:'Parcours',area:'Surface',count:'Compte'};
-const HINT={pan:'',len:'Touchez le point de départ, puis le point d\'arrivée',poly:'Touchez chaque coin — touchez deux fois le dernier point ou ✓ pour terminer',area:'Touchez les coins de la surface — ✓ pour fermer',count:'Touchez chaque élément à compter — ✓ pour terminer',cal:'CALIBRATION : tracez une ligne sur une cote dont vous connaissez la longueur'};
+const COL={len:'#d7262e',poly:'#1f6feb',area:'#0a8f5b',count:'#c26a00',cal:'#7a3cff',pen:'#e0287d',arrow:'#e0287d',note:'#e0287d'};
+const ANNOT={pen:1,arrow:1,note:1};
+const TNAME={len:'Longueur',poly:'Parcours',area:'Surface',count:'Compte',pen:'Crayon',arrow:'Flèche',note:'Note'};
+const HINT={pan:'',len:'Touchez le point de départ, puis le point d\'arrivée',poly:'Touchez chaque coin — touchez deux fois le dernier point ou ✓ pour terminer',area:'Touchez les coins de la surface — ✓ pour fermer',count:'Touchez chaque élément à compter — ✓ pour terminer',cal:'CALIBRATION : tracez une ligne sur une cote dont vous connaissez la longueur',pen:'Dessinez avec le doigt ou le stylet — deux doigts pour déplacer le plan',arrow:'Touchez le départ, puis la pointe de la flèche',note:'Touchez l\'endroit où placer la note',ptr:'Glissez sur le plan pour montrer un endroit aux autres'};
 
-const S={pdf:null,key:null,page:1,n:0,pg:null,w:0,h:0,q:1,z:1,tx:0,ty:0,tool:'pan',unit:'imp',ang:0,scales:{},def:null,ms:[],cur:null,sel:null,hover:null,sur:0,seq:1,tok:0};
+const S={pdf:null,key:null,page:1,n:0,pg:null,w:0,h:0,q:1,z:1,tx:0,ty:0,tool:'pan',unit:'imp',ang:0,scales:{},def:null,ms:[],cur:null,sel:null,hover:null,sur:0,seq:1,tok:0,share:null,bytes:null,fname:''};
+const H={}; // branchements du mode partagé
 let baseTask=null,dTask=null,dTimer=0,detail=null,lastTap=0,calPts=null;
 
 /* ---------- échelle et unités ---------- */
@@ -231,7 +261,7 @@ function raw(m,pts=m.pts){ // inches / in² / n
   if(m.type==='area')return polyArea(pts)/5184*r.r*r.r;
   return pathLen(pts)/72*r.r;
 }
-function fmt(m,pts){const v=raw(m,pts);if(v==null)return 'échelle ?';if(m.type==='count')return v+' u.';return m.type==='area'?fmtArea(v):fmtLen(v)}
+function fmt(m,pts){if(ANNOT[m.type])return m.par?'par '+m.par:'';const v=raw(m,pts);if(v==null)return 'échelle ?';if(m.type==='count')return v+' u.';return m.type==='area'?fmtArea(v):fmtLen(v)}
 
 function parseLen(s){ // → inches
   s=s.trim().toLowerCase().replace(/,/g,'.').replace(/[’′`]/g,"'").replace(/[”″“]|''/g,'"')
@@ -259,25 +289,30 @@ function parsePaper(s){ // longueur sur le papier → pouces (un nombre seul = p
 }
 
 /* ---------- rendu du PDF ---------- */
-function apply(){wrap.style.transform=`translate(${S.tx}px,${S.ty}px) scale(${S.z})`;draw();clearTimeout(dTimer);dTimer=setTimeout(renderDetail,220)}
+function apply(){wrap.style.transform=`translate(${S.tx}px,${S.ty}px) scale(${S.z})`;draw();if(H.view)H.view();clearTimeout(dTimer);dTimer=setTimeout(renderDetail,220)}
 function fit(){const r=stage.getBoundingClientRect();S.z=Math.min(r.width/S.w,r.height/S.h)*.95;S.tx=(r.width-S.w*S.z)/2;S.ty=(r.height-S.h*S.z)/2;apply()}
 function zoomAt(x,y,f){const nz=Math.min(60,Math.max(.03,S.z*f));S.tx=x-(x-S.tx)*nz/S.z;S.ty=y-(y-S.ty)*nz/S.z;S.z=nz}
 
 async function openFile(f){
   if(!f)return;
+  if(S.share&&H.leave)H.leave();
+  let data;try{data=new Uint8Array(await f.arrayBuffer())}catch(e){return}
+  await openBytes(data,f.name,f.size);
+}
+async function openBytes(data,name,size,shared){
   $('busy').textContent='Ouverture…';$('busy').classList.add('on');
   try{
-    const data=new Uint8Array(await f.arrayBuffer());
+    S.bytes=data.slice();
     if(S.pdf)S.pdf.destroy();
     S.pdf=await pdfjsLib.getDocument({data}).promise;
-  }catch(e){$('busy').textContent='Impossible d\'ouvrir ce PDF';setTimeout(()=>$('busy').classList.remove('on'),2500);return}
-  S.n=S.pdf.numPages;S.key='mesurepdf:'+f.name+':'+f.size;
+  }catch(e){$('busy').textContent='Impossible d\'ouvrir ce PDF';setTimeout(()=>$('busy').classList.remove('on'),2500);return false}
+  S.n=S.pdf.numPages;S.fname=name;S.key=shared?null:'mesurepdf:'+name+':'+size;
   S.scales={};S.def=null;S.ms=[];S.cur=null;S.sel=null;S.seq=1;
-  try{const d=JSON.parse(localStorage.getItem(S.key)||'null');if(d){S.scales=d.scales||{};S.def=d.def||null;S.ms=d.ms||[];S.seq=d.seq||1}}catch(e){}
+  if(!shared)try{const d=JSON.parse(localStorage.getItem(S.key)||'null');if(d){S.scales=d.scales||{};S.def=d.def||null;S.ms=d.ms||[];S.seq=d.seq||1}}catch(e){}
   $('empty').hidden=true;wrap.hidden=false;
-  for(const id of ['prev','next','scale','allpg'])$(id).disabled=false;
-  document.title=f.name.replace(/\.pdf$/i,'')+' — Mesure PDF';
-  await showPage(1);renderList();
+  for(const id of ['prev','next','scale','allpg','share'])$(id).disabled=false;
+  document.title=name.replace(/\.pdf$/i,'')+' — Mesure PDF';
+  await showPage(1);renderList();return true;
 }
 async function showPage(n){
   const tok=++S.tok;S.page=n;S.cur=null;
@@ -289,7 +324,7 @@ async function showPage(n){
   S.q=Math.min(3,Math.sqrt(14e6/(S.w*S.h)));
   wrap.style.width=S.w+'px';wrap.style.height=S.h+'px';
   base.width=Math.round(S.w*S.q);base.height=Math.round(S.h*S.q);base.style.width=S.w+'px';base.style.height=S.h+'px';
-  fit();updUI();detectScale(pg,tok);
+  fit();updUI();detectScale(pg,tok);if(H.view)H.view();
   baseTask=pg.render({canvasContext:base.getContext('2d'),viewport:pg.getViewport({scale:S.q})});
   try{await baseTask.promise}catch(e){return}
   if(tok===S.tok){$('busy').classList.remove('on');renderDetail()}
@@ -344,6 +379,7 @@ function updUI(){
   $('pgl').textContent=S.n?`${S.page} / ${S.n}`:'—';
   $('prev').disabled=S.page<=1;$('next').disabled=S.page>=S.n;
   fillScale();
+  if(ratio(S.page))$('detect').classList.remove('on');
   $('warn').classList.toggle('on',!!S.pdf&&!ratio(S.page)&&S.tool!=='pan'&&S.tool!=='count'&&S.tool!=='cal');
   $('unit').textContent=S.unit==='m'?'mètres':'pi-po';
   $('ortho').textContent='Angles : '+(S.ang?'aux '+S.ang+'°':'libres');$('ortho').classList.toggle('pri',!!S.ang);
@@ -352,11 +388,16 @@ function updUI(){
   const h=$('hint');h.textContent=HINT[S.tool];h.classList.toggle('on',!!S.pdf&&!!HINT[S.tool]);
 }
 function setScale(sc,all){
+  if(H.scale)return H.scale(sc,all);
   if(all){S.def=sc;S.scales={}}else{S.scales[S.page]=sc;if(!S.def)S.def=sc}
   save();updUI();draw();renderList();
 }
 function save(){try{if(S.key)localStorage.setItem(S.key,JSON.stringify({scales:S.scales,def:S.def,ms:S.ms,seq:S.seq}))}catch(e){}}
 function setTool(t){if(S.cur)finish();S.tool=t;S.hover=null;updUI();draw()}
+function addM(m){if(H.add)return H.add(m);S.ms.push(m);save();renderList();draw()}
+function delM(id){if(H.del)return H.del(id);S.ms=S.ms.filter(x=>x.id!==id);save();renderList();draw()}
+function updM(m){if(H.upd)return H.upd(m);save();draw()}
+function clrM(){if(H.clr)return H.clr();S.ms=[];save();renderList();draw()}
 
 /* ---------- dessin des mesures ---------- */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -364,6 +405,7 @@ const sc=p=>[p.x*S.z+S.tx,p.y*S.z+S.ty];
 function tag(x,y,t,c){const w=t.length*7.6+14;return `<g transform="translate(${x},${y})"><rect x="${-w/2}" y="-13" width="${w}" height="24" rx="6" fill="${c}"/><text text-anchor="middle" y="4" fill="#fff" font-size="13" font-weight="700" font-family="Red Hat Text,sans-serif">${esc(t)}</text></g>`}
 function shape(m,pts,live){
   if(!pts.length)return '';
+  if(ANNOT[m.type])return annot(m,pts,live);
   const c=COL[m.type],on=m.id===S.sel,sw=on?4:2.6,P=pts.map(sc),d=P.map(p=>p.join(',')).join(' ');
   const dash=live||m.type==='cal'?' stroke-dasharray="7 5"':'';
   let h='';
@@ -382,12 +424,23 @@ function shape(m,pts,live){
   const t=m.type==='cal'?(live?'calibration':'')+'':fmt(m,pts);
   return t?h+tag(lx,ly,t,c):h;
 }
+function annot(m,pts,live){
+  const c=m.coul||COL[m.type],on=m.id===S.sel,P=pts.map(sc);
+  if(m.type==='pen'){const d=P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+    return `<polyline points="${d}" fill="none" stroke="#fff" stroke-width="${on?9:7}" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><polyline points="${d}" fill="none" stroke="${c}" stroke-width="${on?5:3.5}" stroke-linecap="round" stroke-linejoin="round"/>`}
+  if(m.type==='arrow'){const [a,b]=[P[0],P[P.length-1]];if(P.length<2)return `<circle cx="${a[0]}" cy="${a[1]}" r="5" fill="${c}"/>`;
+    const an=Math.atan2(b[1]-a[1],b[0]-a[0]),L=18,w=.45,h1=[b[0]-L*Math.cos(an-w),b[1]-L*Math.sin(an-w)],h2=[b[0]-L*Math.cos(an+w),b[1]-L*Math.sin(an+w)];
+    return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".7"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${on?5:3.5}" stroke-linecap="round"/><polygon points="${b.join(',')} ${h1.join(',')} ${h2.join(',')}" fill="${c}" stroke="#fff" stroke-width="1.5"/>`}
+  const [x,y]=P[0],t=String(m.name||'').slice(0,60)+(String(m.name||'').length>60?'…':''),w=t.length*7.4+18;
+  return `<g transform="translate(${x},${y})"><path d="M0 0 L-7 -12 H${-w/2} a6 6 0 0 1 -6 -6 V-42 a6 6 0 0 1 6 -6 H${w/2} a6 6 0 0 1 6 6 V-18 a6 6 0 0 1 -6 6 H7 Z" fill="${c}" stroke="#fff" stroke-width="${on?3:1.5}"/><text text-anchor="middle" y="-25" fill="#fff" font-size="13" font-weight="700" font-family="Red Hat Text,sans-serif">${esc(t)}</text></g>`;
+}
 function draw(){
   if(!S.pdf){ov.innerHTML='';return}
   let h='';
   for(const m of S.ms)if(m.page===S.page)h+=shape(m,m.pts);
   if(S.cur){const pts=S.cur.pts.slice();if(S.hover&&S.cur.type!=='count')pts.push(snap(S.hover));h+=shape(S.cur,pts,true)}
   else if(S.hover&&S.tool!=='pan'){const p=sc(S.hover);h+=`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="none" stroke="${COL[S.tool]}" stroke-width="2"/>`}
+  if(H.overlay)h+=H.overlay();
   ov.innerHTML=h;
 }
 function snap(p){
@@ -402,27 +455,29 @@ const toPage=l=>({x:(l.x-S.tx)/S.z,y:(l.y-S.ty)/S.z});
 function tap(l){
   const t=S.tool,now=Date.now();
   let p=toPage(l);
-  if(!S.cur)S.cur={id:'m'+Date.now().toString(36),type:t,page:S.page,pts:[],name:t==='cal'?'':TNAME[t]+' '+S.seq};
+  if(t==='ptr'||t==='pen')return;
+  if(t==='note'){openNote(p);return}
+  if(!S.cur)S.cur={id:'m'+Date.now().toString(36),type:t,page:S.page,pts:[],name:t==='cal'?'':ANNOT[t]?'':TNAME[t]+' '+S.seq};
   const c=S.cur,last=c.pts[c.pts.length-1];
   p=snap(p);
   if(last&&t!=='count'&&Math.hypot((p.x-last.x)*S.z,(p.y-last.y)*S.z)<16){if(now-lastTap<500||t==='poly'||t==='area'){finish();return}}
   if(t==='area'&&c.pts.length>=3&&Math.hypot((p.x-c.pts[0].x)*S.z,(p.y-c.pts[0].y)*S.z)<16){finish();return}
   c.pts.push(p);lastTap=now;
-  if((t==='len'||t==='cal')&&c.pts.length===2)finish();
+  if((t==='len'||t==='cal'||t==='arrow')&&c.pts.length===2)finish();
   draw();
 }
 function finish(){
   const c=S.cur;S.cur=null;S.hover=null;
   if(!c){draw();return}
-  const need={len:2,poly:2,area:3,count:1,cal:2}[c.type];
+  const need={len:2,poly:2,area:3,count:1,cal:2,pen:2,arrow:2,note:1}[c.type];
   if(c.pts.length<need){draw();return}
   if(c.type==='cal'){calPts=c.pts;openCal();draw();return}
-  S.seq++;S.ms.push(c);S.sel=c.id;save();renderList();draw();
+  if(!ANNOT[c.type])S.seq++;S.sel=c.id;addM(c);
 }
 function undo(){
   if(S.cur){S.cur.pts.pop();if(!S.cur.pts.length)S.cur=null;draw();return}
-  const i=S.ms.map(m=>m.page).lastIndexOf(S.page);
-  if(i>=0){S.ms.splice(i,1);save();renderList();draw()}
+  let i=S.ms.length-1;while(i>=0&&!(S.ms[i].page===S.page&&(!S.share||S.ms[i].uid===S.share.uid)))i--;
+  if(i>=0)delM(S.ms[i].id);
 }
 
 const P=new Map();let pinch=null;
@@ -430,42 +485,50 @@ stage.addEventListener('pointerdown',e=>{
   if(!S.pdf)return;
   try{stage.setPointerCapture(e.pointerId)}catch(_){}
   const l=local(e);P.set(e.pointerId,{...l,x0:l.x,y0:l.y,t:Date.now(),btn:e.button,moved:false});
+  if(P.size===1&&e.button===0&&S.tool==='pen'){S.cur={id:'m'+Date.now().toString(36),type:'pen',page:S.page,pts:[toPage(l)],name:''};P.get(e.pointerId).draw=true}
+  if(P.size===1&&e.button===0&&S.tool==='ptr'){P.get(e.pointerId).ptr=true;if(H.ptr)H.ptr(toPage(l))}
+  if(P.size===2&&S.cur&&S.cur.type==='pen'){S.cur=null;draw()}
   if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2};for(const p of P.values())p.moved=true}
 });
 stage.addEventListener('pointermove',e=>{
   if(!S.pdf)return;
   const l=local(e),p=P.get(e.pointerId);
   if(e.pointerType!=='touch'&&S.tool!=='pan'){S.hover=toPage(l)}
+  if(H.ptr&&(e.pointerType!=='touch'||(p&&p.ptr)))H.ptr(toPage(l));
   if(!p){draw();return}
   const dx=l.x-p.x,dy=l.y-p.y;p.x=l.x;p.y=l.y;
+  if(p.draw&&P.size===1&&S.cur&&S.cur.type==='pen'){const q=toPage(l),z=S.cur.pts[S.cur.pts.length-1];if(Math.hypot((q.x-z.x)*S.z,(q.y-z.y)*S.z)>3){S.cur.pts.push(q);draw()}return}
+  if(p.ptr&&P.size===1){draw();return}
   if(Math.hypot(p.x-p.x0,p.y-p.y0)>(e.pointerType==='pen'?6:10))p.moved=true;
   if(P.size>=2&&pinch){
     const [a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
-    zoomAt(mx,my,d/pinch.d);S.tx+=mx-pinch.mx;S.ty+=my-pinch.my;pinch={d,mx,my};apply();
-  }else if(p.moved){S.tx+=dx;S.ty+=dy;apply()}
+    zoomAt(mx,my,d/pinch.d);S.tx+=mx-pinch.mx;S.ty+=my-pinch.my;pinch={d,mx,my};if(H.moved)H.moved();apply();
+  }else if(p.moved){S.tx+=dx;S.ty+=dy;if(H.moved)H.moved();apply()}
   else draw();
 });
 function up(e,cancel){
   const p=P.get(e.pointerId);if(!p)return;P.delete(e.pointerId);if(P.size<2)pinch=null;
+  if(p.draw){if(!cancel&&S.cur&&S.cur.type==='pen')finish();return}
+  if(p.ptr)return;
   if(!cancel&&!p.moved&&P.size===0&&Date.now()-p.t<700&&S.tool!=='pan'&&p.btn===0)tap(local(e));
 }
 stage.addEventListener('pointerup',e=>up(e));
 stage.addEventListener('pointercancel',e=>up(e,true));
 stage.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!P.size){S.hover=null;draw()}});
-stage.addEventListener('wheel',e=>{if(!S.pdf)return;e.preventDefault();const l=local(e);zoomAt(l.x,l.y,Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)));apply()},{passive:false});
+stage.addEventListener('wheel',e=>{if(!S.pdf)return;e.preventDefault();const l=local(e);zoomAt(l.x,l.y,Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)));if(H.moved)H.moved();apply()},{passive:false});
 stage.addEventListener('contextmenu',e=>e.preventDefault());
 new ResizeObserver(()=>{if(S.pdf)apply()}).observe(stage);
 
 /* ---------- liste des résultats ---------- */
 function renderList(){
   const L=$('list');
-  if(!S.ms.length){L.innerHTML='<div class="nores">Aucune mesure pour l\'instant. Prenez Longueur, Parcours, Surface ou Compte à gauche.</div>'}
-  else L.innerHTML=S.ms.map(m=>`<div class="it${m.id===S.sel?' on':''}" data-id="${m.id}"><b style="background:${COL[m.type]}"></b><div><input value="${esc(m.name)}" aria-label="Nom"><small>${TNAME[m.type]} · page ${m.page}</small></div><span class="v">${esc(fmt(m))}</span><button class="x" aria-label="Supprimer">×</button></div>`).join('');
+  if(!S.ms.length){L.innerHTML='<div class="nores">Aucune mesure ni note pour l\'instant. Prenez un outil à gauche.</div>'}
+  else L.innerHTML=S.ms.map(m=>`<div class="it${m.id===S.sel?' on':''}" data-id="${m.id}"><b style="background:${m.coul||COL[m.type]}"></b><div><input value="${esc(m.name)}" aria-label="Nom" placeholder="${TNAME[m.type]}"><small>${TNAME[m.type]} · page ${m.page}${m.par&&!ANNOT[m.type]?' · '+esc(m.par):''}</small></div><span class="v">${esc(fmt(m))}</span><button class="x" aria-label="Supprimer">×</button></div>`).join('');
   renderTot();
 }
 function renderTot(){
   const k=1+(+S.sur||0)/100;let L=0,A=0,C=0,miss=0;
-  for(const m of S.ms){const v=raw(m);if(v==null){miss++;continue}if(m.type==='area')A+=v;else if(m.type==='count')C+=v;else L+=v}
+  for(const m of S.ms){if(ANNOT[m.type])continue;const v=raw(m);if(v==null){miss++;continue}if(m.type==='area')A+=v;else if(m.type==='count')C+=v;else L+=v}
   $('tot').innerHTML=`<div class="tr big"><span>Longueur totale</span><span>${fmtLen(L*k)}</span></div>
   <div class="tr"><span>Surfaces</span><span>${fmtArea(A)}</span></div>
   <div class="tr"><span>Éléments comptés</span><span>${C} u.</span></div>
@@ -474,11 +537,11 @@ function renderTot(){
 }
 $('list').addEventListener('click',e=>{
   const it=e.target.closest('.it');if(!it)return;const id=it.dataset.id,m=S.ms.find(x=>x.id===id);
-  if(e.target.closest('.x')){S.ms=S.ms.filter(x=>x.id!==id);save();renderList();draw();return}
+  if(e.target.closest('.x')){delM(id);return}
   S.sel=id;for(const n of document.querySelectorAll('.it'))n.classList.toggle('on',n.dataset.id===id);
   if(m.page!==S.page)showPage(m.page);else draw();
 });
-$('list').addEventListener('input',e=>{const it=e.target.closest('.it');const m=it&&S.ms.find(x=>x.id===it.dataset.id);if(m){m.name=e.target.value;save();draw()}});
+$('list').addEventListener('input',e=>{const it=e.target.closest('.it');const m=it&&S.ms.find(x=>x.id===it.dataset.id);if(m){m.name=e.target.value;updM(m)}});
 $('tot').addEventListener('input',e=>{if(e.target.id==='sur'){S.sur=e.target.value;const k=1+(+S.sur||0)/100;let L=0;for(const m of S.ms){const v=raw(m);if(v!=null&&(m.type==='len'||m.type==='poly'))L+=v}$('tot').querySelector('.big span:last-child').textContent=fmtLen(L*k)}});
 
 /* ---------- calibration ---------- */
@@ -515,14 +578,14 @@ $('file').addEventListener('change',e=>{openFile(e.target.files[0]);e.target.val
 stage.addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('drop')});
 stage.addEventListener('dragleave',()=>stage.classList.remove('drop'));
 stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('drop');openFile(e.dataTransfer.files[0])});
-$('prev').onclick=()=>{if(S.page>1)showPage(S.page-1)};
-$('next').onclick=()=>{if(S.page<S.n)showPage(S.page+1)};
+$('prev').onclick=()=>{if(S.page>1){if(H.moved)H.moved();showPage(S.page-1)}};
+$('next').onclick=()=>{if(S.page<S.n){if(H.moved)H.moved();showPage(S.page+1)}};
 $('scale').addEventListener('change',e=>{
   const v=e.target.value;if(v==='c')return;
   if(v==='cal'){setTool('cal');return}
   if(v==='cus'){openCus();return}
   if(v[0]==='u'){setScale(CUS[+v.slice(1)]);return}
-  const p=PRE[+v];if(!p[1]){delete S.scales[S.page];if(S.def&&!Object.keys(S.scales).length)S.def=null;save();updUI();draw();renderList();return}
+  const p=PRE[+v];if(!p[1]){if(H.scale)return H.scale(null);delete S.scales[S.page];if(S.def&&!Object.keys(S.scales).length)S.def=null;save();updUI();draw();renderList();return}
   setScale({r:p[1],l:p[0]});
 });
 $('allpg').onclick=()=>{const r=ratio(S.page);if(r)setScale(r,true)};
@@ -533,20 +596,20 @@ for(const b of document.querySelectorAll('.tool[data-t]'))b.onclick=()=>setTool(
 $('undo').onclick=undo;$('done').onclick=finish;$('fit').onclick=()=>S.pdf&&fit();
 $('clr').onclick=e=>{
   const b=e.currentTarget;if(!S.ms.length)return;
-  if(b.dataset.arm){S.ms=[];S.sel=null;save();renderList();draw();b.textContent='Tout effacer';delete b.dataset.arm;return}
+  if(b.dataset.arm){S.sel=null;clrM();b.textContent='Tout effacer';delete b.dataset.arm;return}
   b.dataset.arm=1;b.textContent='Confirmer ?';setTimeout(()=>{b.textContent='Tout effacer';delete b.dataset.arm},3000);
 };
 $('copy').onclick=async()=>{
   const k=1+(+S.sur||0)/100;let L=0;
   const rows=[['Nom','Type','Page','Valeur','Échelle'].join('\t')];
-  for(const m of S.ms){const v=raw(m);if(v!=null&&(m.type==='len'||m.type==='poly'))L+=v;rows.push([m.name,TNAME[m.type],m.page,fmt(m),(ratio(m.page)||{l:'—'}).l].join('\t'))}
+  for(const m of S.ms){if(ANNOT[m.type])continue;const v=raw(m);if(v!=null&&(m.type==='len'||m.type==='poly'))L+=v;rows.push([m.name,TNAME[m.type],m.page,fmt(m),(ratio(m.page)||{l:'—'}).l].join('\t'))}
   rows.push('',['Longueur totale'+(+S.sur?` (+${S.sur} %)`:''),'','',fmtLen(L*k)].join('\t'));
   const txt=rows.join('\n');
   try{await navigator.clipboard.writeText(txt)}catch(_){const t=$('cpta');t.value=txt;t.select();try{document.execCommand('copy')}catch(__){}}
   const c=$('copied');c.classList.add('on');setTimeout(()=>c.classList.remove('on'),1800);
 };
 addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT'){if(e.key==='Escape'){if($('dlg').classList.contains('on'))closeCal();if($('dlg2').classList.contains('on'))closeCus()}return}
+  if(e.target.tagName==='INPUT'){if(e.key==='Escape'){if($('dlg').classList.contains('on'))closeCal();if($('dlg2').classList.contains('on'))closeCus();$('dlg3').classList.remove('on')}return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
   const k=e.key.toLowerCase();
   if(e.key==='Escape'){S.cur=null;draw()}
@@ -554,6 +617,13 @@ addEventListener('keydown',e=>{
   else if(k==='v')setTool('pan');else if(k==='l')setTool('len');else if(k==='p')setTool('poly');else if(k==='s')setTool('area');else if(k==='c')setTool('count');
   else if(e.key==='PageDown'&&S.page<S.n)showPage(S.page+1);else if(e.key==='PageUp'&&S.page>1)showPage(S.page-1);
 });
+/* ---------- note texte ---------- */
+let noteP=null;
+function openNote(p){noteP=p;$('notev').value='';$('dlg3').classList.add('on');setTimeout(()=>$('notev').focus(),50)}
+$('noteno').onclick=()=>{$('dlg3').classList.remove('on');noteP=null};
+$('notef').addEventListener('submit',e=>{e.preventDefault();const t=$('notev').value.trim();$('dlg3').classList.remove('on');if(!t||!noteP)return;
+  const c={id:'m'+Date.now().toString(36),type:'note',page:S.page,pts:[noteP],name:t};noteP=null;S.sel=c.id;addM(c)});
+window.MP={S,H,$,showPage,openBytes,draw,renderList,updUI,apply,fit,setTool,esc,sc,tag,stage,save};
 try{if(localStorage.getItem('mesurepdf:unit')==='m')S.unit='m';S.ang=+localStorage.getItem('mesurepdf:ang')||0}catch(e){}
 updUI();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -591,5 +661,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&g(K)&&Dat
 verifier();
 }
 </script>
+<script src="firebase-app-compat.js"></script>
+<script src="firebase-auth-compat.js"></script>
+<script src="firebase-database-compat.js"></script>
+<script src="partage.js"></script>
 </body>
 </html>
