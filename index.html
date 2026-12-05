@@ -75,7 +75,6 @@ button{cursor:pointer}
   <button class="tool" data-t="poly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h7V9h6V4h5"/><circle cx="3" cy="19" r="1.6"/><circle cx="21" cy="4" r="1.6"/></svg>Parcours</button>
   <button class="tool" data-t="area"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 6l10-2 6 8-5 8H5z" fill="currentColor" fill-opacity=".15"/></svg>Surface</button>
   <button class="tool" data-t="count"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><path d="M14 17h6M17 14v6" stroke-linecap="round"/></svg>Compte</button>
-  <button class="tool" data-t="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v4M10 8v3M14 8v4M18 8v3"/></svg>Calibrer</button>
   <hr>
   <button class="tool" id="undo" title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Annuler</button>
   <button class="tool" id="done" title="Terminer (Entrée)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>Terminer</button>
@@ -158,8 +157,8 @@ button{cursor:pointer}
 .copied{position:fixed;inset:auto 16px 16px auto;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:11}.copied.on{display:block}
 </style>
 <div class="dlg" id="dlg"><form class="dbox" id="calf">
-  <h3>Calibrer l'échelle</h3>
-  <p>Longueur réelle de la ligne tracée. Ex. : <b>12' 6"</b>, <b>25</b> (pieds), <b>3.5 m</b>, <b>800 mm</b>.</p>
+  <h3>Calibrer l'échelle (pas une mesure)</h3>
+  <p>Tapez la longueur réelle de la cote que vous venez de tracer. Ensuite, l'outil <b>Longueur</b> est activé pour mesurer. Ex. : <b>12' 6"</b>, <b>25</b> (pieds), <b>3.5 m</b>, <b>800 mm</b>.</p>
   <input type="text" id="calv" inputmode="text" autocomplete="off" placeholder="12' 6&quot;">
   <div class="err" id="calerr"></div>
   <label><input type="checkbox" id="calall"> Utiliser sur toutes les pages</label>
@@ -210,7 +209,7 @@ const PRE=[['Échelle non définie',0],
  ['1:20',20],['1:25',25],['1:50',50],['1:75',75],['1:100',100],['1:125',125],['1:200',200],['1:250',250],['1:500',500]];
 const COL={len:'#d7262e',poly:'#1f6feb',area:'#0a8f5b',count:'#c26a00',cal:'#7a3cff'};
 const TNAME={len:'Longueur',poly:'Parcours',area:'Surface',count:'Compte'};
-const HINT={pan:'',len:'Touchez le point de départ, puis le point d\'arrivée',poly:'Touchez chaque coin — touchez deux fois le dernier point ou ✓ pour terminer',area:'Touchez les coins de la surface — ✓ pour fermer',count:'Touchez chaque élément à compter — ✓ pour terminer',cal:'Tracez une ligne sur une cote connue'};
+const HINT={pan:'',len:'Touchez le point de départ, puis le point d\'arrivée',poly:'Touchez chaque coin — touchez deux fois le dernier point ou ✓ pour terminer',area:'Touchez les coins de la surface — ✓ pour fermer',count:'Touchez chaque élément à compter — ✓ pour terminer',cal:'CALIBRATION : tracez une ligne sur une cote dont vous connaissez la longueur'};
 
 const S={pdf:null,key:null,page:1,n:0,pg:null,w:0,h:0,q:1,z:1,tx:0,ty:0,tool:'pan',unit:'imp',ang:0,scales:{},def:null,ms:[],cur:null,sel:null,hover:null,sur:0,seq:1,tok:0};
 let baseTask=null,dTask=null,dTimer=0,detail=null,lastTap=0,calPts=null;
@@ -484,7 +483,7 @@ $('tot').addEventListener('input',e=>{if(e.target.id==='sur'){S.sur=e.target.val
 
 /* ---------- calibration ---------- */
 function openCal(){$('calv').value='';$('calerr').textContent='';$('dlg').classList.add('on');setTimeout(()=>$('calv').focus(),50)}
-function closeCal(){$('dlg').classList.remove('on');calPts=null;updUI()}
+function closeCal(){$('dlg').classList.remove('on');calPts=null;if(S.tool==='cal')S.tool='len';updUI();draw()}
 $('calno').onclick=closeCal;
 $('calf').addEventListener('submit',e=>{
   e.preventDefault();const v=parseLen($('calv').value);
@@ -492,7 +491,7 @@ $('calf').addEventListener('submit',e=>{
   const pts=dist(calPts[0],calPts[1]);if(pts<2){$('calerr').textContent='Ligne trop courte, recommencez.';return}
   const r=v/(pts/72);
   setScale({r,l:'Calibrée ('+(S.unit==='m'?'1:'+Math.round(r):fmtLen(v))+')'},$('calall').checked);
-  $('dlg').classList.remove('on');calPts=null;S.tool='pan';updUI();
+  $('dlg').classList.remove('on');calPts=null;S.tool='len';updUI();draw();
 });
 
 /* ---------- échelle personnalisée ---------- */
